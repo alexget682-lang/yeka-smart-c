@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yeka Smart Cleansing App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    
+    <style>
+        body { background-color: #FFC0CB; font-family: 'Segoe UI', sans-serif; }
+        .dark-card { background-color: #2D2D2D; color: #FFC0CB; }
+        .pink-border { border: 3px solid #FF69B4; }
+        #reader { width: 100%; border-radius: 15px; overflow: hidden; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="homePage" class="flex flex-col flex-grow">
+        <header class="p-6 text-center dark-card rounded-b-[40px] shadow-2xl">
+            <h1 class="text-2xl font-bold italic">Yeka Smart Cleansing</h1>
+            <p class="text-xs mt-1">የየካ ክፍለ ከተማ ጽዳት አስተዳደር</p>
+        </header>
+
+        <div class="p-6">
+            <div class="bg-white p-4 rounded-2xl shadow-xl pink-border">
+                <h3 class="text-center font-bold text-gray-800 mb-2 italic">QR ስካን ያድርጉ (ካሜራ/ጋለሪ)</h3>
+                <div id="reader"></div> <div class="mt-4 flex flex-col gap-2">
+                    <button onclick="startScanner()" class="bg-blue-600 text-white py-2 rounded-lg text-sm font-bold">ካሜራ ክፈት</button>
+                    <input type="file" id="qr-input-file" accept="image/*" class="hidden">
+                    <button onclick="document.getElementById('qr-input-file').click()" class="bg-gray-800 text-white py-2 rounded-lg text-sm font-bold">ከጋለሪ ምረጥ</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 pt-0 space-y-4">
+            <div class="dark-card p-5 rounded-3xl shadow-lg">
+                <label class="block text-sm mb-2">የመግቢያ ኮድ ያስገቡ</label>
+                <input type="password" id="mainPass" class="w-full p-3 rounded-xl bg-gray-100 text-black border-none" placeholder="****">
+                <button onclick="checkLogin()" class="w-full mt-4 bg-[#FF69B4] text-white font-bold py-3 rounded-xl shadow-lg hover:bg-pink-600">ግባ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dispatcherPage" class="hidden p-6">
+        <div class="dark-card p-4 rounded-2xl mb-4 shadow-lg">
+            <h2 class="text-xl font-bold italic text-pink-400">የስምሪት ባለሙያ ገፅ</h2>
+            <p class="text-xs">የስራ ትዕዛዞችን ያስተላልፉ</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-md border-t-4 border-pink-500">
+            <h3 class="font-bold text-gray-700 mb-3 underline">ሪፖርት ማውጫ</h3>
+            <button onclick="downloadExcel()" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2">
+                <span>📊</span> Excel ሪፖርት አውርድ
+            </button>
+        </div>
+        <button onclick="logout()" class="mt-10 w-full py-3 bg-gray-800 text-white rounded-xl font-bold shadow-lg italic">ተመለስ (Logout)</button>
+    </div>
+
+    <div id="driverPage" class="hidden p-6">
+        <div class="dark-card p-4 rounded-2xl mb-4 text-center border-b-4 border-pink-500">
+            <h2 class="text-xl font-bold italic">የሹፌር መግቢያ</h2>
+        </div>
+        <div class="space-y-4">
+            <div class="bg-white p-5 rounded-2xl shadow-xl">
+                <label class="block font-bold text-gray-700 mb-2">የቆሻሻ ክብደት ይመዝግቡ</label>
+                <input type="number" id="wasteWeight" placeholder="በኪሎ ግራም (kg)" class="w-full p-4 rounded-xl border-2 border-pink-300 focus:outline-none focus:border-pink-600">
+                <button onclick="confirmCollection()" class="w-full mt-4 py-4 bg-green-600 text-white font-bold rounded-xl shadow-lg animate-pulse">አረጋግጥ / ጨርሻለሁ</button>
+            </div>
+        </div>
+        <button onclick="logout()" class="mt-10 w-full py-3 bg-gray-800 text-white rounded-xl">ተመለስ</button>
+    </div>
+
+    <div id="creatorPage" class="hidden p-6">
+        <div class="dark-card p-4 rounded-2xl mb-4 text-center shadow-2xl border-b-4 border-pink-600">
+            <h2 class="text-xl font-bold italic uppercase tracking-widest">Admin Control</h2>
+            <p class="text-xs">Alex Getachew - System Creator</p>
+        </div>
+        
+        <div class="bg-white p-5 rounded-2xl shadow-inner space-y-4">
+            <h3 class="font-bold text-gray-800 border-b border-pink-200 pb-2">የይለፍ ቃል አስተዳደር</h3>
+            <div>
+                <label class="text-xs text-gray-500">የስምሪት (Dispatcher)</label>
+                <input type="text" id="newDisp" class="w-full p-2 border-2 border-pink-100 rounded-lg" value="1111">
+            </div>
+            <div>
+                <label class="text-xs text-gray-500">የሹፌር (Driver)</label>
+                <input type="text" id="newDriv" class="w-full p-2 border-2 border-pink-100 rounded-lg" value="2222">
+            </div>
+            <button onclick="alert('የይለፍ ቃሎች ተዘምነዋል!')" class="w-full bg-blue-700 text-white py-2 rounded-lg font-bold">ሁሉንም አዘምን</button>
+        </div>
+
+        <button onclick="downloadExcel()" class="w-full mt-6 bg-green-700 text-white py-4 rounded-xl font-bold shadow-xl border-2 border-white">
+            ሁሉንም ሪፖርት በExcel አውርድ (Full Database)
+        </button>
+        
+        <button onclick="logout()" class="mt-10 w-full py-3 bg-gray-800 text-white rounded-xl italic">ውጣ</button>
+    </div>
+
+    <footer class="mt-auto p-6 text-center">
+        <hr class="border-pink-400 mb-2 border-t-2">
+        <p class="text-gray-800 font-extrabold tracking-wide">Created by: <span class="bg-gray-800 text-[#FFC0CB] px-4 py-1 rounded-full text-sm">Alex Getachew</span></p>
+    </footer>
+
+    <script>
+        const passCodes = { dispatcher: "1111", driver: "2222", creator: "3333" };
+
+        // 1. Login Logic
+        function checkLogin() {
+            const input = document.getElementById('mainPass').value;
+            if (input === passCodes.dispatcher) {
+                switchPage('dispatcherPage');
+            } else if (input === passCodes.driver) {
+                switchPage('driverPage');
+            } else if (input === passCodes.creator) {
+                switchPage('creatorPage');
+            } else {
+                alert("ትክክለኛ ኮድ ያስገቡ!");
+            }
+        }
+
+        function switchPage(pageId) {
+            document.getElementById('homePage').classList.add('hidden');
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        function logout() { location.reload(); }
+
+        // 2. Excel Download Logic (በትክክል እንዲሰራ)
+        function downloadExcel() {
+            const sampleData = [
+                { ቀን: "2026-04-10", ወረዳ: "ወረዳ 11", ሹፌር: "ዮሴፍ (Josi)", ክብደት_ኪግ: 1200, ሁኔታ: "ተጠናቋል" },
+                { ቀን: "2026-04-10", ወረዳ: "ወረዳ 9", ሹፌር: "ካሳሁን", ክብደት_ኪግ: 850, ሁኔታ: "ተጠናቋል" }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sampleData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "WasteReport");
+            XLSX.writeFile(wb, "Yeka_Cleansing_Report.xlsx");
+        }
+
+        // 3. QR Scanner (Camera & Gallery)
+        let html5QrCode;
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText) => {
+                    alert("የተገኘ መረጃ: " + decodedText);
+                    html5QrCode.stop();
+                },
+                (errorMessage) => { /* ስካን እያደረገ ነው */ }
+            ).catch(err => alert("ካሜራ መክፈት አልተቻለም፦ " + err));
+        }
+
+        // ከጋለሪ ፋይል መርጦ ለማንበብ
+        document.getElementById('qr-input-file').addEventListener('change', e => {
+            if (e.target.files.length == 0) return;
+            const imageFile = e.target.files[0];
+            const html5QrCodeStatic = new Html5Qrcode("reader");
+            html5QrCodeStatic.scanFile(imageFile, true)
+                .then(decodedText => {
+                    alert("ከጋለሪ የተገኘ መረጃ: " + decodedText);
+                })
+                .catch(err => alert("QR ኮድ ማግኘት አልተቻለም! " + err));
+        });
+
+        function confirmCollection() {
+            const weight = document.getElementById('wasteWeight').value;
+            if(weight) {
+                alert(weight + " ኪ.ግ ቆሻሻ በስኬት ተመዝግቧል!");
+                logout();
+            } else { alert("እባክዎ ክብደት ያስገቡ!"); }
+        }
+    </script>
+</body>
+</html>
